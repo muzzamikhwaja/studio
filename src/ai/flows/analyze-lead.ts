@@ -10,15 +10,17 @@
 
 import {ai} from '@/ai/ai-instance';
 import {z} from 'genkit';
-import {Lead} from '@/services/crm';
+import type { Lead } from '@/services/crm'; // Import Lead type
 
-const AnalyzeLeadInputSchema = z.object({
-  lead: z.object({
+// Define the structure of a single lead more flexibly for Zod validation
+const LeadSchema = z.object({
     id: z.string().describe('The unique identifier of the lead.'),
     name: z.string().describe('The name of the lead.'),
     email: z.string().describe('The email address of the lead.'),
-    [z.literal('key')]: z.any().optional(),
-  }).describe('The lead object from the CRM.'),
+  }).catchall(z.any()); // Allow any other properties
+
+const AnalyzeLeadInputSchema = z.object({
+  lead: LeadSchema.describe('The lead object from the CRM.'),
 });
 export type AnalyzeLeadInput = z.infer<typeof AnalyzeLeadInputSchema>;
 
@@ -32,38 +34,47 @@ export async function analyzeLead(input: AnalyzeLeadInput): Promise<AnalyzeLeadO
   return analyzeLeadFlow(input);
 }
 
+// Define the schema for the prompt input, including the stringified details
+const PromptInputSchema = z.object({
+    lead: LeadSchema,
+    leadDetailsString: z.string().describe('A JSON string representation of the full lead object.')
+});
+
+
 const prompt = ai.definePrompt({
   name: 'analyzeLeadPrompt',
   input: {
-    schema: z.object({
-      lead: z.object({
-        id: z.string().describe('The unique identifier of the lead.'),
-        name: z.string().describe('The name of the lead.'),
-        email: z.string().describe('The email address of the lead.'),
-        [z.literal('key')]: z.any().optional(),
-      }).describe('The lead object from the CRM.'),
-    }),
+    schema: PromptInputSchema, // Use the updated schema
   },
   output: {
-    schema: z.object({
-      temperature: z.enum(['hot', 'cold']).describe('The temperature of the lead.'),
-      reason: z.string().describe('The reason for the lead temperature classification.'),
-    }),
+    schema: AnalyzeLeadOutputSchema, // Output schema remains the same
   },
-  prompt: `You are an expert sales analyst. Analyze the lead data provided and classify the lead as either \"hot\" or \"cold\". Provide a brief reason for your classification.\n\nLead Data:\nName: {{{lead.name}}}\nEmail: {{{lead.email}}}\nOther Details: {{{stringify lead}}}\n\nClassification:`, // Using stringify helper to include all lead details
-  helpers: {
-    stringify: (lead: Lead) => JSON.stringify(lead, null, 2),
-  },
+  prompt: `You are an expert sales analyst. Analyze the lead data provided and classify the lead as either "hot" or "cold". Provide a brief reason for your classification.
+
+Lead Data:
+Name: {{{lead.name}}}
+Email: {{{lead.email}}}
+Other Details:
+{{{leadDetailsString}}}
+
+Classification:`,
 });
 
 const analyzeLeadFlow = ai.defineFlow<
-  typeof AnalyzeLeadInputSchema,
+  typeof AnalyzeLeadInputSchema, // Flow still accepts the original input
   typeof AnalyzeLeadOutputSchema
 >({
   name: 'analyzeLeadFlow',
   inputSchema: AnalyzeLeadInputSchema,
   outputSchema: AnalyzeLeadOutputSchema,
 }, async input => {
-  const {output} = await prompt(input);
+  // Stringify the lead details here before passing to the prompt
+  const leadDetailsString = JSON.stringify(input.lead, null, 2);
+
+  // Call the prompt with the original lead and the stringified details
+  const {output} = await prompt({
+      lead: input.lead,
+      leadDetailsString: leadDetailsString
+  });
   return output!;
 });
