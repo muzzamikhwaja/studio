@@ -7,6 +7,7 @@ import LeadCard from './lead-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Terminal } from "lucide-react";
+import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card"; // Import Card components here
 
 const LeadDashboard: FC = () => {
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -48,21 +49,24 @@ const LeadDashboard: FC = () => {
          </Alert>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6"> {/* Added xl breakpoint */}
         {isLoading &&
-          Array.from({ length: 3 }).map((_, index) => (
+          Array.from({ length: 4 }).map((_, index) => ( // Changed length to 4
             <Card key={index} className="shadow-md">
                 <CardHeader>
                     <Skeleton className="h-6 w-3/4" />
                     <Skeleton className="h-4 w-1/2" />
+                     <Skeleton className="h-4 w-1/3 mt-1" /> {/* Added skeleton for company/source */}
                 </CardHeader>
                 <CardContent>
-                    <Skeleton className="h-4 w-full mb-2" />
-                    <Skeleton className="h-4 w-5/6" />
+                   {/* Add skeleton for potential extra info */}
+                   <Skeleton className="h-4 w-full mb-2" />
+                   <Skeleton className="h-4 w-5/6" />
                 </CardContent>
-                 <CardFooter className="flex justify-end gap-2">
-                    <Skeleton className="h-9 w-24" />
-                    <Skeleton className="h-9 w-24" />
+                 <CardFooter className="grid grid-cols-3 gap-2"> {/* Match button layout */}
+                    <Skeleton className="h-9 w-full" />
+                    <Skeleton className="h-9 w-full" />
+                    <Skeleton className="h-9 w-full" />
                 </CardFooter>
             </Card>
           ))}
@@ -79,7 +83,5 @@ const LeadDashboard: FC = () => {
   );
 };
 
-// Need Card components for skeleton loading state
-import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 
 export default LeadDashboard;

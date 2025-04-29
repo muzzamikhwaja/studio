@@ -14,6 +14,14 @@ export interface Lead {
    * The email address of the lead.
    */
   email: string;
+   /**
+   * The company the lead works for (optional).
+   */
+  company?: string;
+  /**
+   * How the lead was acquired (optional).
+   */
+  source?: string;
   /**
    * Other lead details.
    */
@@ -34,12 +42,26 @@ export async function getLeads(): Promise<Lead[]> {
       name: 'John Doe',
       email: 'john.doe@example.com',
       company: 'Example Corp',
+      source: 'Website Form', // Added source for demonstration
     },
     {
       id: '2',
       name: 'Jane Smith',
       email: 'jane.smith@example.com',
       company: 'Another Corp',
+    },
+      {
+      id: '3',
+      name: 'Alex Johnson',
+      email: 'alex.j@sample.net',
+      source: 'Referral',
+    },
+     {
+      id: '4',
+      name: 'Sarah Connor',
+      email: 's.connor@cyberdyne.io',
+      company: 'Cyberdyne Systems',
+      lastInteraction: '2024-07-15',
     },
   ];
 }
